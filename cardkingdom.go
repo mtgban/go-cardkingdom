@@ -17,12 +17,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"strings"
 	"time"
-
-	"github.com/hashicorp/go-cleanhttp"
 )
 
 const (
@@ -144,14 +143,13 @@ type ConditionValue struct {
 }
 
 // SinglesPricelist fetches the current singles price list from Card Kingdom.
-// Passing nil for client uses a default clean HTTP client; see [Pricelist].
+// Passing nil for client uses a default client; see [Pricelist].
 func SinglesPricelist(ctx context.Context, client *http.Client) ([]Product, error) {
 	return Pricelist(ctx, client, PricelistURL)
 }
 
 // SealedPricelist fetches the current sealed-product price list from Card
-// Kingdom. Passing nil for client uses a default clean HTTP client; see
-// [Pricelist].
+// Kingdom. Passing nil for client uses a default client; see [Pricelist].
 func SealedPricelist(ctx context.Context, client *http.Client) ([]Product, error) {
 	return Pricelist(ctx, client, SealedListURL)
 }
@@ -171,9 +169,9 @@ func SealedPricelistFile(ctx context.Context, client *http.Client) (*PricelistFi
 // Pricelist fetches and decodes a Card Kingdom price list from the given link.
 //
 // If link begins with "http://" or "https://", an HTTP GET request is made
-// using the provided client. Passing nil for client will use a default clean
-// HTTP client from [github.com/hashicorp/go-cleanhttp] with a [DefaultTimeout]
-// request timeout. Otherwise link is treated as a local file path, which is
+// using the provided client. Passing nil for client will use a fresh client
+// with its own transport, keep-alives off, and a [DefaultTimeout] request
+// timeout. Otherwise link is treated as a local file path, which is
 // useful for testing or processing cached snapshots. In that case ctx is
 // only checked before the read starts; the read itself cannot be cancelled.
 //
@@ -213,8 +211,7 @@ func load(ctx context.Context, client *http.Client, link string) (*PricelistFile
 
 func fetch(ctx context.Context, client *http.Client, link string) (*PricelistFile, error) {
 	if client == nil {
-		client = cleanhttp.DefaultClient()
-		client.Timeout = DefaultTimeout
+		client = defaultClient()
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, http.NoBody)
 	if err != nil {
@@ -231,6 +228,26 @@ func fetch(ctx context.Context, client *http.Client, link string) (*PricelistFil
 		return nil, fmt.Errorf("GET %q: %s: %s", link, resp.Status, string(ret))
 	}
 	return decode(resp.Body, link)
+}
+
+// defaultClient has its own transport, so nothing set on
+// http.DefaultTransport reaches it, and no keep-alives, since it is dropped
+// after one request.
+func defaultClient() *http.Client {
+	return &http.Client{
+		Timeout: DefaultTimeout,
+		Transport: &http.Transport{
+			Proxy: http.ProxyFromEnvironment,
+			DialContext: (&net.Dialer{
+				Timeout:   30 * time.Second,
+				KeepAlive: 30 * time.Second,
+			}).DialContext,
+			ForceAttemptHTTP2:     true,
+			TLSHandshakeTimeout:   10 * time.Second,
+			ExpectContinueTimeout: 1 * time.Second,
+			DisableKeepAlives:     true,
+		},
+	}
 }
 
 func decode(reader io.Reader, source string) (*PricelistFile, error) {

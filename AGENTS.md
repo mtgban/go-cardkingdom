@@ -7,10 +7,10 @@ to work in the repo.
 
 ## What this repo is
 
-A small, dependency-light Go client (`cardkingdom.go`, one file) for Card
-Kingdom's two public price-list JSON feeds. It has one real dependency
-(`go-cleanhttp`), a test suite (`cardkingdom_test.go` + `testdata/`), and no
-CLI or server component. `github.com/mtgban/go-mtgban` is a real, live
+A small Go client (`cardkingdom.go`, one file) for Card Kingdom's two
+public price-list JSON feeds. It uses only the standard library, has a
+test suite (`cardkingdom_test.go` + `testdata/`), and has no CLI or server
+component. `github.com/mtgban/go-mtgban` is a real, live
 consumer pinned to a specific tagged version — treat its `cardkingdom/`
 package as a compatibility check, not a hypothetical.
 

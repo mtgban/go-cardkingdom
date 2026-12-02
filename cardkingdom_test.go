@@ -309,3 +309,23 @@ func TestSinglesAndSealedURLs(t *testing.T) {
 		})
 	}
 }
+
+func TestDefaultClient(t *testing.T) {
+	client := defaultClient()
+	if client.Timeout != DefaultTimeout {
+		t.Errorf("Timeout = %v, want %v", client.Timeout, DefaultTimeout)
+	}
+	transport, ok := client.Transport.(*http.Transport)
+	if !ok {
+		t.Fatalf("Transport is %T, want *http.Transport", client.Transport)
+	}
+	if transport == http.DefaultTransport {
+		t.Error("Transport is http.DefaultTransport, want its own")
+	}
+	if !transport.DisableKeepAlives {
+		t.Error("DisableKeepAlives = false, want true")
+	}
+	if transport.Proxy == nil {
+		t.Error("Proxy is nil, want http.ProxyFromEnvironment")
+	}
+}

@@ -43,9 +43,9 @@ client := &http.Client{Timeout: 10 * time.Second}
 items, err := cardkingdom.SinglesPricelist(ctx, client)
 ```
 
-Passing `nil` creates a fresh client from `go-cleanhttp` with a 30-second
-timeout. To reuse connections across calls, supply a shared `*http.Client`
-with your chosen timeout.
+Passing `nil` creates a fresh client, with its own transport and keep-alives
+off, and a 30-second timeout. To reuse connections across calls, supply a
+shared `*http.Client` with your chosen timeout.
 
 ## Reading from a local file
 

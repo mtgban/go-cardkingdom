@@ -156,8 +156,8 @@ products, its `…File` counterpart the whole `PricelistFile`.
 
 - `SinglesPricelist(ctx, client)` / `SealedPricelist(ctx, client)` and
   `SinglesPricelistFile` / `SealedPricelistFile`: fetch the fixed
-  `PricelistURL` / `SealedListURL`. A `nil` client gets a fresh
-  `go-cleanhttp` client with `DefaultTimeout` (30s).
+  `PricelistURL` / `SealedListURL`. A `nil` client gets a fresh client,
+  with its own transport and keep-alives off, and `DefaultTimeout` (30s).
 - `Pricelist(ctx, client, link)` / `LoadPricelistFile(ctx, client, link)`:
   a `http://`/`https://` link is fetched, with `ctx` governing the request
   and body read; anything else is read as a local file, after a `ctx.Err()`
