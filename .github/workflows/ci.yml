@@ -5,6 +5,11 @@ on:
     branches: [master]
   pull_request:
 
+# A push that supersedes another stops it rather than racing it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
