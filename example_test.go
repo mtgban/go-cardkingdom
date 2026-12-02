@@ -33,8 +33,13 @@ func ExampleSealedPricelist() {
 
 func ExampleLoadPricelistFile() {
 	// A local snapshot of the sealed feed; a URL works the same way.
-	snapshot := filepath.Join(os.TempDir(), "cardkingdom-sealed-example.json")
-	err := os.WriteFile(snapshot, []byte(`{
+	dir, err := os.MkdirTemp("", "cardkingdom-example-")
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	snapshot := filepath.Join(dir, "sealed.json")
+	err = os.WriteFile(snapshot, []byte(`{
 		"meta": {"created_at": "2026-10-01 04:05:00", "base_url": "https://www.cardkingdom.com/"},
 		"data": [{
 			"id": 1132,
@@ -51,7 +56,6 @@ func ExampleLoadPricelistFile() {
 	if err != nil {
 		panic(err)
 	}
-	defer os.Remove(snapshot)
 
 	file, err := cardkingdom.LoadPricelistFile(context.Background(), nil, snapshot)
 	if err != nil {
