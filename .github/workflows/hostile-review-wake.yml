@@ -1,4 +1,4 @@
-# Org or repo workflow: wake Grok Bot hostile review on PR activity.
+# Org or repo workflow: wake BanReviewer's hostile review on PR activity.
 # Secrets (repo or org):
 #   HOSTILE_REVIEW_WEBHOOK_URL  - from the "Hostile review via webhook" routine panel
 #   HOSTILE_REVIEW_WEBHOOK_KEY  - sender key from the same panel
@@ -50,9 +50,11 @@ jobs:
           SENDER: ${{ github.event.sender.login }}
         run: |
           set -euo pipefail
+          # Unset secrets mean the review is not set up here: skip with a
+          # warning rather than mark every pull request red.
           if [ -z "${URL:-}" ] || [ -z "${KEY:-}" ]; then
-            echo "Missing HOSTILE_REVIEW_WEBHOOK_URL or HOSTILE_REVIEW_WEBHOOK_KEY" >&2
-            exit 1
+            echo "::warning::HOSTILE_REVIEW_WEBHOOK_URL or HOSTILE_REVIEW_WEBHOOK_KEY is not set; skipping the wake"
+            exit 0
           fi
           # Event fields arrive only via env (never Actions expressions inside this script),
           # so a crafted PR title/ref cannot break out of jq or steal KEY.
