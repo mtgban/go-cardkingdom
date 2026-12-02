@@ -43,18 +43,24 @@ Run all of this before committing; it is exactly what CI
 (`.github/workflows/ci.yml`) runs, in the same order:
 
 ```bash
-gofmt -l .                                                            # must be empty
+"$(go env GOROOT)/bin/gofmt" -s -l .                                  # must be empty
 go vet ./...
 go run github.com/mgechev/revive@v1.17.1 -set_exit_status -config .revive.toml ./...
 go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
+go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 go build ./...
-go test -race -coverprofile=coverage.out ./...
+go test -race ./...
 ```
+
+`gofmt` is called through `go env GOROOT` so it is the `toolchain` that
+`go.mod` names, as in CI; a `gofmt` found on `PATH` may be a newer release
+that aligns literals differently.
 
 The revive and staticcheck versions are pinned deliberately — a newer
 release finding new issues should not fail a build that changed nothing.
 Dependabot does not see these `go run` pins; bump them by hand in their own
-commit, in both `ci.yml` and the block above.
+commit, in both `ci.yml` and the block above. govulncheck is left at
+`@latest` because its verdict follows the vulnerability database.
 
 ## Style
 
