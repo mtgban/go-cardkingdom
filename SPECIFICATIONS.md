@@ -162,7 +162,8 @@ products, its `…File` counterpart the whole `PricelistFile`.
   a `http://`/`https://` link is fetched, with `ctx` governing the request
   and body read; anything else is read as a local file, after a `ctx.Err()`
   check. Non-200 responses return an error with the status and up to 4KB of
-  body; decode errors are wrapped with the source link via `%w`.
+  body, quoted with `%q` so it stays on one line; decode errors are
+  wrapped with the source link via `%w`.
 
 ## Downstream consumer: `go-mtgban`
 

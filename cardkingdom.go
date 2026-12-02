@@ -176,8 +176,8 @@ func SealedPricelistFile(ctx context.Context, client *http.Client) (*PricelistFi
 // only checked before the read starts; the read itself cannot be cancelled.
 //
 // On a non-200 response, the error includes the status and up to 4 KB of the
-// response body. JSON decode errors are wrapped with the source link for
-// easier diagnosis.
+// response body, quoted so it stays on one line. JSON decode errors are
+// wrapped with the source link for easier diagnosis.
 func Pricelist(ctx context.Context, client *http.Client, link string) ([]Product, error) {
 	file, err := load(ctx, client, link)
 	if err != nil {
@@ -225,7 +225,7 @@ func fetch(ctx context.Context, client *http.Client, link string) (*PricelistFil
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		ret, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
-		return nil, fmt.Errorf("GET %q: %s: %s", link, resp.Status, string(ret))
+		return nil, fmt.Errorf("GET %q: %s: %q", link, resp.Status, ret)
 	}
 	return decode(resp.Body, link)
 }

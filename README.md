@@ -107,7 +107,8 @@ prods, err := cardkingdom.SinglesPricelist(ctx, nil)
 
 ## Error handling
 
-- Non-200 responses include a short body preview to help troubleshooting.
+- Non-200 responses include a short, quoted body preview to help
+  troubleshooting.
 - JSON decoding errors are wrapped with the endpoint/file path that failed.
 
 ## Data semantics
