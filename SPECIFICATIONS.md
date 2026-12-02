@@ -8,15 +8,15 @@ this is the source of truth for what the vendor actually sends.
 
 ## Endpoints
 
-| Constant | URL | Content | Records observed (2026-10-01) |
+| Constant | URL | Content | Records observed (2026-12-01) |
 |---|---|---|---|
-| `PricelistURL` | `https://api.cardkingdom.com/api/v2/pricelist` | Singles (individual cards) | 152,175 |
-| `SealedListURL` | `https://api.cardkingdom.com/api/sealed_pricelist` | Sealed product | 2,128 |
+| `PricelistURL` | `https://api.cardkingdom.com/api/v2/pricelist` | Singles (individual cards) | 155,412 |
+| `SealedListURL` | `https://api.cardkingdom.com/api/sealed_pricelist` | Sealed product | 2,230 |
 
 Both return the same envelope shape (`meta` + `data`), decoded
 by the same `Product` struct for every record — but the two endpoints send
 **structurally disjoint** sets of fields per record. This was confirmed by
-fetching every record from both live endpoints on 2026-10-01 and computing
+fetching every record from both live endpoints on 2026-12-01 and computing
 the exhaustive union of JSON keys present, at every level, not a sample.
 `Product` decodes every key either feed sends.
 
@@ -77,18 +77,27 @@ One purchasable item — a card (singles feed) or a sealed product (sealed
 feed); see the field-presence table above for which fields are meaningful
 for which.
 
-- `ID` (`id`, int): Card Kingdom's internal product identifier. Stable
-  across both feeds' numbering (a sealed product's `id` and a card's `id`
-  share one number space, per the `sealed.go` consumer pattern below).
+- `ID` (`id`, int): Card Kingdom's internal product identifier, and the
+  only unique key: a sealed product's `id` and a card's `id` share one
+  number space (per the `sealed.go` consumer pattern below), and the
+  157,642 ids across both feeds on 2026-12-01 were all distinct.
 - `SKU` (`sku`, string, singles only): the stock-keeping unit. Encodes the
   set code as a prefix (e.g. `"4ED-117"`), with `F`/`E`/`FE` prefixes for
   some foil/etched variants — see the downstream-consumer section, this
-  encoding is load-bearing for at least one real consumer.
+  encoding is load-bearing for at least one real consumer. It is **not
+  unique**: on 2026-12-01, 123 SKUs were each shared by two to seven
+  singles (149 rows beyond the first of each). Nearly all are double-faced
+  tokens, whose SKU names only the front face (`TPIP-0001` is four Copy
+  Token rows with different backs); the rest are dungeons with and without
+  their token back, and two Mystery Booster 2 playtest pairs. A few share a
+  SKU across two editions (`TXLN-010`: Ixalan and Explorers of Ixalan).
 - `ScryfallID` (`scryfall_id`, string, singles only): a Scryfall UUID for
   cross-referencing. The feed sends JSON `null` rather than `""` when there
-  is none, which decodes to `""` — 281 singles on 2026-10-01, mostly the
-  `"Promo Pack"` edition (222) and Card Kingdom's own tokens (36, `CKT-`
-  SKUs).
+  is none, which decodes to `""` — 974 singles on 2026-12-01, mostly
+  `"Mystery Booster/The List"` (544) and `"Secret Lair: The Zeta Set"`
+  (363), plus Card Kingdom's own tokens (36, `CKT-` SKUs). Which rows lack
+  one changes over time: on 2026-10-01 it was 281, mostly `"Promo Pack"`,
+  and none of those lack it now.
 - `URL` (`url`, string): a **path**, not an absolute URL — e.g.
   `"mtg/4th-edition/abomination"` or `"mtg-sealed/mercadian-masques-booster-box"`.
   Join it with `Metadata.BaseURL` to get a usable link; do not use it
@@ -201,7 +210,8 @@ actually used:
   base rather than `Metadata.BaseURL` — consistent with `URL` being a
   relative path, per the table above.
 - Uses `ID` and `SKU` as opaque `string`/`int` identifiers
-  (`OriginalID`/`InstanceID`), and separately matches sealed-product `ID`
+  (`OriginalID`/`InstanceID`), so `InstanceID` repeats on the singles that
+  share a SKU (see `SKU` above). It separately matches sealed-product `ID`
   values against IDs recovered from a different source
   (`cardkingdom/sealed.go`), confirming `ID` is one shared number space
   across both feeds.
@@ -220,6 +230,11 @@ actually used:
 - **Local files have no cancellation once reading starts**: `Pricelist` and
   `LoadPricelistFile` check `ctx` before opening a file, but the read itself
   can't be interrupted mid-flight — local file reads are fast and finite.
+- **One bad value fails the whole list**: a `json:",string"` field holding
+  anything but a quoted number or boolean (`""`, `"N/A"`, an unquoted `1.5`)
+  is a decode error, and the call returns no products at all rather than
+  skipping that row. JSON `null` decodes to zero. No such value was in
+  either feed on 2026-12-01.
 
 ## Testing
 
