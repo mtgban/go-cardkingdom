@@ -81,35 +81,16 @@ if time.Since(created) > 48*time.Hour {
 
 ## Data model
 
-```go
-type Product struct {
-    ID          int
-    SKU         string
-    ScryfallID  string
-    URL         string
-    Name        string
-    Variation   string
-    Edition     string
-    IsFoil      bool
-    PriceRetail float64
-    QtyRetail   int
-    PriceBuy    float64
-    QtyBuying   int
-    ConditionValues ConditionValue
-    ShipsInternationally bool
-}
+Each row decodes into a `Product`, whose `ConditionValues` break the retail
+price and stock down by condition. The fields are documented on the types
+themselves:
 
-type ConditionValue struct {
-    NMPrice float64
-    NMQty   int
-    EXPrice float64
-    EXQty   int
-    VGPrice float64
-    VGQty   int
-    GPrice  float64
-    GQty    int
-}
+```bash
+go doc -all github.com/mtgban/go-cardkingdom
 ```
+
+[SPECIFICATIONS.md](SPECIFICATIONS.md) says which feed sends each field and
+what the vendor puts in it.
 
 **Note on types:** the Card Kingdom API returns many numeric fields as **strings**.  
 This package uses the `json:",string"` tag to parse those into `float64`/`bool` automatically.
