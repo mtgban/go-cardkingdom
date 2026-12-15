@@ -50,11 +50,9 @@ jobs:
           SENDER: ${{ github.event.sender.login }}
         run: |
           set -euo pipefail
-          # Unset secrets mean the review is not set up here: skip with a
-          # warning rather than mark every pull request red.
           if [ -z "${URL:-}" ] || [ -z "${KEY:-}" ]; then
-            echo "::warning::HOSTILE_REVIEW_WEBHOOK_URL or HOSTILE_REVIEW_WEBHOOK_KEY is not set; skipping the wake"
-            exit 0
+            echo "Missing HOSTILE_REVIEW_WEBHOOK_URL or HOSTILE_REVIEW_WEBHOOK_KEY" >&2
+            exit 1
           fi
           # Event fields arrive only via env (never Actions expressions inside this script),
           # so a crafted PR title/ref cannot break out of jq or steal KEY.
